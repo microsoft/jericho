@@ -127,6 +127,20 @@ def test_saving_opcode_in_state():
             assert not env._emulator_halted()
 
 
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "sherlock.z5")), reason="Missing data: roms/sherlock.z5")
+def test_undo_without_saved_state():
+    # Undo is disabled (MAX_UNDO_SLOTS == 0), so there is never an undo state.
+    # sherlock.z5 calls @restore_undo regardless, which used to segfault (issue #92).
+    rom = pjoin(DATA_PATH, "roms", "sherlock.z5")
+    env = jericho.FrotzEnv(rom, seed=-1)
+    env.reset()
+    env.step("look")
+    obs, _, _, _ = env.step("undo")
+    assert "UNDO is not available" in obs
+    assert not env._emulator_halted()
+    env.step("look")
+
+
 def test_very_long_action():
     rom = pjoin(DATA_PATH, "905.z5")
     env = jericho.FrotzEnv(rom, seed=-1)
