@@ -258,6 +258,14 @@ void ztools_cleanup ()
     }
 
     close_story();
+
+    /* load_cache() links its first entry to `cache` and read_data_byte()
+       trusts `current_data_page`, so neither may point at the freed entries. */
+    cache = NULL;
+    datap = NULL;
+    gfp = NULL;
+    current_data_page = 0;
+    current_data_cachep = NULL;
 }/* ztools_cleanup */
 
 
