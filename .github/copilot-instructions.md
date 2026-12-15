@@ -26,6 +26,10 @@ curl -fsSL "https://raw.githubusercontent.com/BYU-PCCL/z-machine-games/master/je
 # https://github.com/BYU-PCCL/z-machine-games/tree/master/jericho-game-suite
 ```
 
+The test workflow downloads `sherlock.z5` and `yomomma.z8` from this suite
+into `tests/data/roms/`. Use that location when downloading these games to
+run the optional regression tests locally.
+
 ## External Resources
 
 ### IFDB — Interactive Fiction Database

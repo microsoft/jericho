@@ -28,6 +28,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download test game ROMs
+        run: |
+          GAME_SUITE_BASE_URL="https://raw.githubusercontent.com/BYU-PCCL/z-machine-games/master/jericho-game-suite"
+          mkdir -p tests/data/roms
+          for filename in sherlock.z5 yomomma.z8 spellbrkr.z3; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "$GAME_SUITE_BASE_URL/$filename" -o "tests/data/roms/$filename"
+          done
       - name: Set up python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
