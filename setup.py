@@ -30,10 +30,15 @@ if not os.path.isfile(frotz_c_lib):
     sys.exit(1)
 
 exec(open('jericho/version.py').read())
+with open(os.path.join(BASEPATH, 'README.md'), encoding='utf-8') as readme:
+    long_description = readme.read()
+
 setup(name='jericho',
     version=__version__,
     install_requires=open('requirements.txt').readlines(),
     description='A python interface to text-based adventure games.',
+    long_description=long_description,
+    long_description_content_type='text/markdown',
     author='Matthew Hausknecht',
     packages=['jericho'],
     python_requires='>=3.9',
