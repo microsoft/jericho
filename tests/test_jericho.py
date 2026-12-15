@@ -155,3 +155,26 @@ def test_very_long_action():
     assert len(long_command) == 199
     env.step(long_command)
     env.step(long_command * 2)
+
+
+# sherlock.z5 keeps its dictionary above the part of the story file that ztools
+# holds in one buffer, so get_dictionary() reads it through the ztools page cache.
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "sherlock.z5")), reason="Missing data: roms/sherlock.z5")
+def test_get_dictionary_repeated():
+    rom = pjoin(DATA_PATH, "roms", "sherlock.z5")
+    env = jericho.FrotzEnv(rom)
+    words = [w.word for w in env.get_dictionary()]
+    assert len(words) == 1193
+    for _ in range(3):
+        assert [w.word for w in env.get_dictionary()] == words
+
+
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "sherlock.z5")), reason="Missing data: roms/sherlock.z5")
+def test_get_valid_actions_repeated():
+    rom = pjoin(DATA_PATH, "roms", "sherlock.z5")
+    env = jericho.FrotzEnv(rom)
+    env.reset(use_walkthrough_seed=True)
+    first = env.get_valid_actions(use_parallel=False)
+    assert len(first) > 0
+    second = env.get_valid_actions(use_parallel=False)
+    assert len(second) == len(first)
