@@ -178,3 +178,42 @@ def test_get_valid_actions_repeated():
     assert len(first) > 0
     second = env.get_valid_actions(use_parallel=False)
     assert len(second) == len(first)
+
+
+# Actions leading inside the zipper in spellbrkr.z3. From there, "turn off zipper"
+# makes the game move the zipper into the player while the player is still inside
+# the zipper. With a plain @insert_obj the two objects become each other's parent
+# and the game loops forever looking for the room that contains the player.
+SPELLBREAKER_ENTER_ZIPPER = [
+    'z', 'z', 'z', 'z', 's', 'take bread', 's', 'learn lesoch', 'cast lesoch',
+    'take cube', 'write 1 on cube', 'learn blorple', 'blorple 1', 'frotz burin',
+    'd', 'd', 'z', 'z', 'z', 'z', 'z', 'z', 'get stained scroll',
+    'read stained scroll', 'gnusto caskly', 'learn blorple', 'blorple 1', 'e', 's',
+    'take zipper', 'open zipper', 'reach in zipper', 'look in zipper', 'enter zipper',
+]
+
+
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "spellbrkr.z3")), reason="Missing data: roms/spellbrkr.z3")
+def test_max_opcodes_per_step():
+    rom = pjoin(DATA_PATH, "roms", "spellbrkr.z3")
+    env = jericho.FrotzEnv(rom, seed=0)
+    env.reset()
+    for cmd in SPELLBREAKER_ENTER_ZIPPER:
+        env.step(cmd)
+
+    state = env.get_state()
+    env.set_max_opcodes_per_step(1000000)
+    assert env.get_max_opcodes_per_step() == 1000000
+
+    # The game never asks for input again: the step is cut short.
+    env.step("turn off zipper")
+    assert env._emulator_halted()
+    obs, _, _, _ = env.step("look")
+    assert obs == "Emulator halted due to runtime error.\n"
+
+    # A reset clears the halted flag, after which an earlier state can be restored.
+    env.reset()
+    env.set_state(state)
+    obs, _, _, _ = env.step("look")
+    assert not env._emulator_halted()
+    assert "in the zipper" in obs

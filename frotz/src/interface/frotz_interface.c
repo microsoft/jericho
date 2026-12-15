@@ -73,6 +73,12 @@ int ROM_IDX = 0;
 char world[8192] = "";
 int emulator_halted = 0;
 char halted_message[] = "Emulator halted due to runtime error.\n";
+// Upper bound on the number of opcodes run_free() executes before the
+// emulator is halted. Guards against games stuck in an infinite loop.
+// A value <= 0 disables the check.
+long max_opcodes_per_step = 100000000;
+// Number of opcodes executed by the most recent call to run_free().
+long opcode_count = 0;
 // Track the addresses and values of special per-game ram locations.
 int num_special_addrs = 0;
 zword *special_ram_addrs = NULL;
@@ -91,8 +97,12 @@ void zstep() {
 // Run the Z-Machine until it requires user input
 void run_free() {
   // Opcode 228 (z_read) and 246 (z_read_char) indicate need for user input
+  opcode_count = 0;
   while (next_opcode != 228 && next_opcode != 246 && emulator_halted <= 0) {
     zstep();
+    if (++opcode_count == max_opcodes_per_step) {
+      emulator_halted = 1;
+    }
   }
 }
 
@@ -1381,6 +1391,18 @@ int victory() {
 
 int halted() {
   return emulator_halted;
+}
+
+long get_max_opcodes_per_step() {
+  return max_opcodes_per_step;
+}
+
+void set_max_opcodes_per_step(long max_opcodes) {
+  max_opcodes_per_step = max_opcodes;
+}
+
+long get_opcode_count() {
+  return opcode_count;
 }
 
 int ignore_moved_obj(zword obj_num, zword dest_num) {

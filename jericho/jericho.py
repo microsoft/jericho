@@ -262,6 +262,12 @@ def _load_frotz_lib():
     frotz_lib.victory.restype = int
     frotz_lib.halted.argtypes = []
     frotz_lib.halted.restype = int
+    frotz_lib.get_max_opcodes_per_step.argtypes = []
+    frotz_lib.get_max_opcodes_per_step.restype = c_long
+    frotz_lib.set_max_opcodes_per_step.argtypes = [c_long]
+    frotz_lib.set_max_opcodes_per_step.restype = None
+    frotz_lib.get_opcode_count.argtypes = []
+    frotz_lib.get_opcode_count.restype = c_long
 
     frotz_lib.filter_candidate_actions.argtypes = [c_char_p, c_char_p, c_void_p]
     frotz_lib.filter_candidate_actions.restype = int
@@ -937,6 +943,21 @@ class FrotzEnv():
     def _emulator_halted(self):
         ''' Returns `True` if the emulator has halted. To fix a halted game, use :meth:`jericho.FrotzEnv.reset`. '''
         return self.frotz_lib.halted() > 0
+
+    def get_max_opcodes_per_step(self):
+        ''' Returns the maximum number of Z-machine opcodes a single step may execute. '''
+        return self.frotz_lib.get_max_opcodes_per_step()
+
+    def set_max_opcodes_per_step(self, max_opcodes):
+        '''
+        Sets the maximum number of Z-machine opcodes a single step may execute
+        before the emulator is halted. This protects against games that enter
+        an infinite loop. To fix a halted game, use :meth:`jericho.FrotzEnv.reset`.
+
+        :param max_opcodes: Maximum number of opcodes. Use 0 to disable the check.
+        :type max_opcodes: int
+        '''
+        self.frotz_lib.set_max_opcodes_per_step(max_opcodes)
 
     def _world_changed(self):
         ''' Returns True if the last action caused a change in the world.
