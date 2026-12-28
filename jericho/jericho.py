@@ -462,9 +462,9 @@ class FrotzEnv():
             self._bindings = _load_bindings(md5hash)
             self.act_gen = TemplateActionGenerator(self.bindings) if self.bindings else None
 
-            self._cache[story_file] = (rom, self.bindings, self.act_gen)
+            self._cache[story_file] = (rom, self.bindings, self.act_gen, self.is_fully_supported)
 
-        rom, self._bindings, self.act_gen = self._cache[story_file]
+        rom, self._bindings, self.act_gen, self.is_fully_supported = self._cache[story_file]
 
         # Track seed explicitness here rather than via seed(): a direct call
         # to seed() is always an explicit choice, but the constructor default
@@ -473,6 +473,13 @@ class FrotzEnv():
         self._seed = _resolve_seed(seed)
         self._warned_implicit_seed = False
         self._episode_seed_implicit = not self._seed_is_explicit
+
+        # Release the previous game, if any, and the workers that were playing it.
+        self.close()
+        if hasattr(self, 'pool'):
+            self.pool.terminate()
+            del self.pool
+
         self.frotz_lib.setup(self.story_file, self._next_episode_seed(), rom, len(rom))
         self.player_obj_num = self.frotz_lib.get_self_object_num()
 
@@ -621,7 +628,7 @@ class FrotzEnv():
         self._maybe_warn_implicit_seed(stacklevel=3)
 
         self.close()
-        rom, _, _ = self._cache[self.story_file.decode()]
+        rom, _, _, _ = self._cache[self.story_file.decode()]
         obs_ini = self.frotz_lib.setup(self.story_file, seed, rom, len(rom)).decode('cp1252')
         score = self.frotz_lib.get_score()
         return obs_ini, {'moves':self.get_moves(), 'score':score, 'seed':seed}
