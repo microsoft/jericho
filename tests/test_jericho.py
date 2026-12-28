@@ -33,6 +33,45 @@ def test_multiple_instances():
     assert "As good-looking as ever." in state2
 
 
+def test_load_restores_support_flag():
+    env = jericho.FrotzEnv(pjoin(DATA_PATH, "905.z5"))
+    walkthrough = env.get_walkthrough()
+    assert env.is_fully_supported
+
+    with pytest.warns(jericho.UnsupportedGameWarning):
+        env.load(pjoin(DATA_PATH, "dummy.z8"))
+    assert not env.is_fully_supported
+
+    env.load(pjoin(DATA_PATH, "905.z5"))
+    assert env.is_fully_supported
+    assert env.get_walkthrough() == walkthrough
+
+
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "yomomma.z8")), reason="Missing data: roms/yomomma.z8")
+def test_load_after_game_with_special_ram():
+    # Loading 905.z5 after yomomma.z8 without shutting down the emulator first
+    # used to free yomomma's special-RAM buffer twice and abort the process.
+    env = jericho.FrotzEnv(pjoin(DATA_PATH, "roms", "yomomma.z8"), seed=-1)
+    env.reset()
+    env.load(pjoin(DATA_PATH, "905.z5"), seed=-1)
+    obs, _, _, _ = env.step("look")
+    assert "Bedroom" in obs
+    env.close()
+
+
+@pytest.mark.skipif(not os.path.exists(pjoin(DATA_PATH, "roms", "sherlock.z5")), reason="Missing data: roms/sherlock.z5")
+def test_get_valid_actions_after_load():
+    env = jericho.FrotzEnv(pjoin(DATA_PATH, "roms", "sherlock.z5"))
+    env.reset(use_walkthrough_seed=True)
+    assert len(env.get_valid_actions()) > 0  # Starts the worker pool for sherlock.z5.
+
+    env.load(pjoin(DATA_PATH, "905.z5"))
+    env.reset(use_walkthrough_seed=True)
+    serial = env.get_valid_actions(use_parallel=False)
+    assert "take wallet" in serial
+    assert sorted(env.get_valid_actions()) == sorted(serial)
+
+
 def test_for_memory_leaks():
     # Make sure we don't have severe memory leaks.
 
